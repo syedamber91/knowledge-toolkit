@@ -954,6 +954,28 @@ and does retrieval. Same advisory-only rule as Jev: it never replaces the G2 gat
 
 ---
 
+## Delegating to free NVIDIA models (build.nvidia.com) — added 2026-11-28
+
+`scripts/nim_delegate.py <light|medium|heavy> prompt.txt` sends a prompt to a free
+NVIDIA-hosted model (stdlib only, needs `NVIDIA_API_KEY`, host `integrate.api.nvidia.com`).
+Each tier has a primary and a fallback model. `scripts/nim_benchmark.py [model ...]` re-measures them.
+
+**Measured 2026-11-28** (3 rounds each of tag / extract / code jobs, all checked by script):
+bolt-e4b (light) passed 9/9 in 0.6-2.7s; lightning-30b (medium) passed 9/9 in 5-18s;
+ultra-550b (heavy) passed 8/9 (failed one extraction); the minimax/kimi backups passed 9/9
+but took 35-55s per call. These jobs were too easy to tell the tiers apart, so:
+
+| Job type | Delegate? |
+|---|---|
+| Haiku-type: tagging from a fixed list, extracting numbers, reformatting, short functions | Yes, `light` |
+| Sonnet-type: drafting, summaries, routine edits | Try `medium`, then check the output |
+| Opus-type: synthesis, design, hard debugging, anything judged | No, keep on Claude (untested) |
+
+Rules: only public or non-sensitive text (prompts leave the machine, so no captured
+content, `.env` or licensed material). Every delegated answer gets a script check
+afterward. Never use one as a gate: G2 and `verify_briefs.py` stay deterministic code.
+Thinking models need a big `max_tokens` (1024 starved lightning into empty replies).
+
 ## `.claude/` assets
 
 **Skills** (`.claude/skills/`, invoke as `/<name>`):
