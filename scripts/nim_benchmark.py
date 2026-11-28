@@ -7,7 +7,8 @@ another model):
   code    ~ Opus job   : write a small function that must pass tests
 
 Every model in every tier tries every job. Run it again whenever the model
-list changes:   python scripts/nim_benchmark.py
+list changes:   python scripts/nim_benchmark.py          (easy jobs)
+                python scripts/nim_benchmark.py --hard   (nim_hard_jobs.py)
 All texts here are made up (public, nothing captured).
 """
 import importlib.util
@@ -20,6 +21,9 @@ HERE = pathlib.Path(__file__).parent
 _spec = importlib.util.spec_from_file_location("nim_delegate", HERE / "nim_delegate.py")
 nim = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(nim)
+_spec2 = importlib.util.spec_from_file_location("nim_hard_jobs", HERE / "nim_hard_jobs.py")
+hard = importlib.util.module_from_spec(_spec2)
+_spec2.loader.exec_module(hard)
 
 TAGS = [
     "valuation", "quality-moat", "forensic", "growth-drivers", "cyclicality",
@@ -94,16 +98,14 @@ CODE_CASES = [
 ]
 
 
+CODE_TESTS = "\n".join(
+    "assert merge_intervals(%r) == %r" % (given, want) for given, want in CODE_CASES
+)
+
+
 def check_code(reply):
-    match = re.search(r"```(?:python)?\n(.*?)```", reply, re.S)
-    source = match.group(1) if match else reply
-    space = {}
-    try:
-        exec(source, space)  # our own benchmark: model-written toy function
-        fn = space["merge_intervals"]
-        return all(fn([list(p) for p in given]) == want for given, want in CODE_CASES)
-    except Exception:
-        return False
+    # runs in a separate process with a time limit (see nim_hard_jobs.passes_tests)
+    return hard.passes_tests(hard.code_block(reply), CODE_TESTS)
 
 
 JOBS = [
@@ -116,14 +118,15 @@ JOBS = [
 ROUNDS = 3  # answers vary run to run even at temperature 0, so repeat
 
 
-def run(only=None):
-    """Benchmark every tier model, or just the ones named in `only`."""
+def run(only=None, jobs=None):
+    """Benchmark every tier model (or just `only`) on `jobs` (default: easy JOBS)."""
     import os
+    jobs = jobs or JOBS
     key = os.environ["NVIDIA_API_KEY"]
     models = only or sorted({m for tier in nim.TIERS.values() for m in tier})
     print("%-42s %-8s %-6s %s" % ("model", "job", "passed", "avg secs"))
     for model in models:
-        for job, prompt, check in JOBS:
+        for job, prompt, check in jobs:
             passed, secs = 0, 0.0
             for _ in range(ROUNDS):
                 start = time.time()
@@ -137,4 +140,8 @@ def run(only=None):
 
 if __name__ == "__main__":
     import sys
-    run(sys.argv[1:])  # e.g.  python scripts/nim_benchmark.py nvidia/nemotron-3.5-bolt-e4b
+    # python scripts/nim_benchmark.py [--hard] [model ...]
+    args = sys.argv[1:]
+    use_hard = "--hard" in args
+    models = [a for a in args if a != "--hard"]
+    run(models, hard.HARD_JOBS if use_hard else JOBS)
