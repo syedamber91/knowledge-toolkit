@@ -120,9 +120,10 @@ def check_summary(reply):
     text = " ".join(lines)
     if re.search(r"\bvery\b", text, re.I):
         return False
-    # accept "4,870" or "4870" etc.
+    # accept "4,870" or "4870". Mentioning the OLD 5,100 as context is fine
+    # (first version banned it and wrongly failed correct summaries).
     plain = text.replace(",", "")
-    return all(n in plain for n in ["4870", "72", "2340"]) and "5100" not in plain
+    return all(n in plain for n in ["4870", "72", "2340"])
 
 
 # ---------- job: multihop ----------
