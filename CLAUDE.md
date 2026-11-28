@@ -960,16 +960,26 @@ and does retrieval. Same advisory-only rule as Jev: it never replaces the G2 gat
 NVIDIA-hosted model (stdlib only, needs `NVIDIA_API_KEY`, host `integrate.api.nvidia.com`).
 Each tier has a primary and a fallback model. `scripts/nim_benchmark.py [model ...]` re-measures them.
 
-**Measured 2026-11-28** (3 rounds each of tag / extract / code jobs, all checked by script):
-bolt-e4b (light) passed 9/9 in 0.6-2.7s; lightning-30b (medium) passed 9/9 in 5-18s;
-ultra-550b (heavy) passed 8/9 (failed one extraction); the minimax/kimi backups passed 9/9
-but took 35-55s per call. These jobs were too easy to tell the tiers apart, so:
+**Measured 2026-11-28**, 3 rounds per job, every answer checked by script (`--hard` = `scripts/nim_hard_jobs.py`):
 
-| Job type | Delegate? |
+| Model (tier) | Easy: tag/extract/code | Hard Sonnet-type: long_extract/summary/bugfix | Hard Opus-type: multihop/hard_code | Speed |
+|---|---|---|---|---|
+| bolt-e4b (light) | 9/9 | 8/9 | 1/6 | 1-17s |
+| lightning-30b (medium) | 9/9 | 9/9 | 6/6 | 7-42s |
+| ultra-550b (heavy) | 8/9 | 9/9 | 6/6 | 13-153s |
+| minimax-m3.1 (backup) | 9/9 | 9/9 | 5/6 | 27-112s |
+| kimi-k3.1 (backup) | 9/9 | 9/9 | 5/6 | 42-236s |
+
+Backup misses were a 429 rate limit and a dropped connection, not wrong answers. Their first
+`hard_code` run timed out at 120s, so they need a ~6 min timeout. A first `summary` checker
+wrongly failed correct answers that mentioned the old figure (fixed: suspect the checker first).
+
+| Job type | Delegate to |
 |---|---|
-| Haiku-type: tagging from a fixed list, extracting numbers, reformatting, short functions | Yes, `light` |
-| Sonnet-type: drafting, summaries, routine edits | Try `medium`, then check the output |
-| Opus-type: synthesis, design, hard debugging, anything judged | No, keep on Claude (untested) |
+| Haiku-type: tagging from a fixed list, simple extraction, reformatting, short functions | `light` (bolt) |
+| Sonnet-type: long-document extraction, format-strict summaries, small bug fixes | `medium` (lightning) |
+| Opus-type, small and self-contained: multi-step maths, a tricky function with tests | `heavy` (ultra), or `medium` |
+| Opus-type, real: design, synthesis across many files/sources, judgement calls | No: keep on Claude (not measured) |
 
 Rules: only public or non-sensitive text (prompts leave the machine, so no captured
 content, `.env` or licensed material). Every delegated answer gets a script check
