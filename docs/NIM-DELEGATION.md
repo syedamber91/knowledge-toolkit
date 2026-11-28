@@ -138,6 +138,21 @@ What the hard jobs test:
 - **Limit of the evidence:** these are made-up, self-contained jobs. They show what the models *can* do on
   checkable tasks. They do not show that any NVIDIA model can replace Claude on real, open-ended work.
 
+### Real-job pilot (2026-11-28, open item 4)
+
+Two jobs from a soic-ladder annual-report onboarding (ECLERX, CONCORDBIO, ADANIENT FY26; published report
+text only), 120 calls on `medium`. Record and script: soic-ladder branch `onboard-nim-trial-2026-11-28`,
+`docs/idea/onboard/nim-trial/`.
+
+| Job | Code check | Passed | Right when Claude read the page |
+|---|---|---|---|
+| Tag a page's statement type and basis from a fixed list | JSON parses, labels in the lists | 60/60 | 9 of 11 disagreements with the repo's own reader went to the model; it found real reader mislabels |
+| Copy the unit caption word for word | answer is a verbatim substring of the page | 51/60 | 50 of 51; one partial copy slipped past a substring check |
+
+Lessons: a "verbatim substring" check lets a partial copy through, so also check that the answer starts at
+"(" and ends at ")". The model drops or adds special glyphs (a backtick standing for the rupee sign), and code
+catches that. 1 call of 120 fell back to the backup. Median 6.2 s, max 139 s.
+
 ## 6. Problems found while building this (reusable lessons)
 
 | Problem | Cause | Fix |
@@ -171,10 +186,10 @@ for m in nvidia/nemotron-3.5-bolt-e4b nvidia/nemotron-3.5-lightning-30b-a3b nvid
 1. ~~Back off longer on HTTP 429.~~ **Done 2026-11-28** (`wait_before_retry`, 3 offline tests with a fake 429).
 2. ~~Per-tier timeout.~~ **Done 2026-11-28** (`TIMEOUTS`, heavy 360 s; offline test).
 3. ~~Make `medium` the default tier.~~ **Done 2026-11-28** (`DEFAULT_TIER`; `delegate(None, ...)` and a prompt-only command line; 2 offline tests).
-4. **Real-job pilot.** Try `medium` on one real, public, script-checkable job from this repo's workflow,
+4. **Done 2026-11-28 (see §5, Real-job pilot).** ~~Real-job pilot.~~ Try `medium` on one real, public, script-checkable job from this repo's workflow,
    and compare it with what Claude produced. One candidate is the fixed 12-tag vocabulary pass, on
    public text only.
-5. **Re-measure** when the model list changes. `GET /v1/models` listed 30 models on 2026-11-28.
+5. **Re-measure** when the model list changes. (2026-11-28 recheck: still 30 models, so not re-run; names not compared.) `GET /v1/models` listed 30 models on 2026-11-28.
 
 ## 9. Not verified
 
