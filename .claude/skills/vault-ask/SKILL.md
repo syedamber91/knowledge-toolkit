@@ -1,6 +1,6 @@
 ---
 name: vault-ask
-description: Answer a question by searching the captured Obsidian vaults (AI & Development, Stock Market/SOIC, Substack) and having a costlier model synthesize the final answer from only the notes routing surfaced. Use when the user asks a knowledge question that this repo's captured content might answer, or explicitly invokes /vault-ask.
+description: Answer a question by searching the captured Obsidian vaults (AI & Development, Stock Market/SOIC, Substack, AlgoMaster Concurrency Interview) and having a costlier model synthesize the final answer from only the notes routing surfaced. Use when the user asks a knowledge question that this repo's captured content might answer, or explicitly invokes /vault-ask.
 trigger: /vault-ask
 ---
 
@@ -24,11 +24,21 @@ whole point of having cheap routing.
 | `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/AI & Development` | `MEDIA_VAULT_DIR` | YouTube + web + Instagram (AI/automation/dev content) |
 | `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Stock Market Vault` | `SOIC_VAULT_DIR` | SOIC/Learnyst lesson transcripts |
 | `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Substack` | `SUBSTACK_VAULT_DIR` | Substack posts |
+| `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/algomaster-concurrency-interview` | — | AlgoMaster Concurrency Interview course (threads, locks, deadlock, asyncio, GIL, concurrency patterns and interview problems) |
 
 Infer from the question's subject matter which vault(s) apply (AI/automation/
 tooling → AI & Development; investing/stocks → Stock Market Vault; a named
-newsletter/author → Substack). If genuinely ambiguous, search all three
-rather than asking — routing is cheap.
+newsletter/author → Substack; concurrency/threading → AlgoMaster concurrency).
+If genuinely ambiguous, search all of them rather than asking — routing is
+cheap.
+
+**AlgoMaster concurrency has no `topics/` or `sources/` folder.** Route it as:
+`Synthesis/*.md` (one summary per section) first, then follow its
+`[[slug|Title]]` links into `Chapters/<slug>.md`. `Sections/*.md` lists each
+section's chapters in course order. Language chapters exist for several
+languages: use `python-*` unless the question names another. Cite these as
+note title (AlgoMaster). Private course content: tell the Step 3 agent to quote
+only short phrases.
 
 ## Step 2 — Route (cheap, mechanical — do this yourself, no subagent, no costly model)
 
