@@ -81,7 +81,8 @@ def ask_one_model(model, prompt, api_key, sender=send):
         try:
             reply = sender(build_request(model, prompt, api_key))
             return pull_text(reply)
-        except (urllib.error.URLError, ValueError, KeyError, TimeoutError) as err:
+        # OSError covers URLError, HTTPError and timeouts on every Python 3.x
+        except (OSError, ValueError, KeyError) as err:
             last_error = err
             if attempt + 1 < RETRIES_PER_MODEL:
                 time.sleep(WAIT_SECONDS)
