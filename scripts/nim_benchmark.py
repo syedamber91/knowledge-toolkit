@@ -116,10 +116,11 @@ JOBS = [
 ROUNDS = 3  # answers vary run to run even at temperature 0, so repeat
 
 
-def run():
+def run(only=None):
+    """Benchmark every tier model, or just the ones named in `only`."""
     import os
     key = os.environ["NVIDIA_API_KEY"]
-    models = sorted({m for tier in nim.TIERS.values() for m in tier})
+    models = only or sorted({m for tier in nim.TIERS.values() for m in tier})
     print("%-42s %-8s %-6s %s" % ("model", "job", "passed", "avg secs"))
     for model in models:
         for job, prompt, check in JOBS:
@@ -135,4 +136,5 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    run(sys.argv[1:])  # e.g.  python scripts/nim_benchmark.py nvidia/nemotron-3.5-bolt-e4b
