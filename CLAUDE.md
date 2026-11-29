@@ -975,7 +975,7 @@ Each tier has a primary and a fallback model. `scripts/nim_benchmark.py [model .
 | kimi-k3.1 (backup) | 9/9 | 9/9 | 5/6 | 42-236s |
 
 Backup misses were a 429 rate limit and a dropped connection, not wrong answers. Their first
-`hard_code` run timed out at 120s, so they need a ~6 min timeout. A first `summary` checker
+`hard_code` run timed out at 120s, so `heavy` now waits 360 s (per-tier `TIMEOUTS`, 2026-11-29). With no tier given the helper uses `medium`, and an HTTP 429 waits the `Retry-After` seconds (else 10/20/40 s). A first `summary` checker
 wrongly failed correct answers that mentioned the old figure (fixed: suspect the checker first).
 
 | Job type | Delegate to |

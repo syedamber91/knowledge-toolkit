@@ -71,6 +71,84 @@ def test_timeout_falls_back_to_next_model():
     assert nim.delegate("heavy", "hi", "key", sender=sender)[1] == "backup"
 
 
+# --- open items 1-3 (2026-11-28): longer wait on 429, per-tier timeout, medium default ---
+def too_many(retry_after=None):
+    """A fake HTTP 429, optionally carrying a Retry-After header."""
+    headers = {"Retry-After": retry_after} if retry_after else {}
+    return urllib.error.HTTPError(nim.API_URL, 429, "Too Many Requests", headers, None)
+
+
+def replies_from(items):
+    """A fake sender that raises or returns the given items in order."""
+    items = iter(items)
+
+    def sender(req):
+        item = next(items)
+        if isinstance(item, Exception):
+            raise item
+        return item
+    return sender
+
+
+def test_429_waits_the_retry_after_seconds(monkeypatch):
+    waits = []
+    monkeypatch.setattr(nim.time, "sleep", waits.append)
+    assert nim.ask_one_model("m", "hi", "key", replies_from([too_many("17"), fake_reply("ok")])) == "ok"
+    assert waits == [17]
+
+
+def test_429_without_header_backs_off_longer_each_time(monkeypatch):
+    waits = []
+    monkeypatch.setattr(nim.time, "sleep", waits.append)
+    with pytest.raises(RuntimeError, match="429"):
+        nim.ask_one_model("m", "hi", "key", replies_from([too_many()] * nim.RETRIES_PER_MODEL))
+    assert len(waits) == nim.RETRIES_PER_MODEL - 1
+    assert waits[0] > nim.WAIT_SECONDS              # longer than a normal retry
+    assert waits == sorted(waits)                    # and growing
+    assert max(waits) <= nim.MAX_WAIT_SECONDS
+
+
+def test_a_huge_retry_after_is_capped(monkeypatch):
+    waits = []
+    monkeypatch.setattr(nim.time, "sleep", waits.append)
+    nim.ask_one_model("m", "hi", "key", replies_from([too_many("100000"), fake_reply("ok")]))
+    assert waits == [nim.MAX_WAIT_SECONDS]
+
+
+def test_each_tier_sends_its_own_timeout(monkeypatch):
+    seen = {}
+
+    def fake_send(req, timeout):
+        seen["timeout"] = timeout
+        return fake_reply("ok")
+
+    monkeypatch.setattr(nim, "send", fake_send)
+    for tier in nim.TIERS:
+        nim.delegate(tier, "hi", "key")
+        assert seen["timeout"] == nim.TIMEOUTS[tier]
+    assert nim.TIMEOUTS["heavy"] >= 360  # the slow heavy backup needs about 360 s
+
+
+def test_medium_is_the_default_tier():
+    model, _ = nim.delegate(None, "hi", "key", sender=lambda req: fake_reply("ok"))
+    assert nim.DEFAULT_TIER == "medium"
+    assert model == nim.TIERS["medium"][0]
+
+
+def test_cli_without_a_tier_uses_medium(monkeypatch, tmp_path):
+    prompt = tmp_path / "p.txt"
+    prompt.write_text("hi")
+    used = []
+
+    def fake_delegate(tier, text):
+        used.append(tier)
+        return "m", "ok"
+
+    monkeypatch.setattr(nim, "delegate", fake_delegate)
+    assert nim.main(["nim_delegate.py", str(prompt)]) == 0
+    assert used == ["medium"]
+
+
 # --- the benchmark's own checkers must be right, or its scores mean nothing ---
 spec_b = importlib.util.spec_from_file_location("nim_benchmark", SCRIPT.parent / "nim_benchmark.py")
 bench = importlib.util.module_from_spec(spec_b)
