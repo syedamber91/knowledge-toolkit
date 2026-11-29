@@ -67,7 +67,7 @@ fails your check. Say in your report when a delegated answer was used and how it
   (`finish_reason=length`). Keep 8192.
 - **A failing checker may be the checker's bug.** The first summary checker failed correct answers.
   Before blaming the model, write a test showing the checker accepts a right answer.
-- **The slow backups (kimi, minimax) take 40-240 s per call.** The 120 s timeout makes them look broken
+- **The slow backups (kimi, minimax) take 40-240 s per call.** The old flat 120 s timeout made them look broken (now 360 s for `heavy`)
   when they are only slow.
 - **Running 4+ calls in parallel hit HTTP 429.** Space out calls on autopilot.
 - **Long benchmark runs need splitting.** Run one model per background process (the recipe is in the
@@ -77,12 +77,12 @@ fails your check. Say in your report when a delegated answer was used and how it
   and `test_t6_models` fail. Install with `pip install -e ".[dev]"` first, or nearly everything fails to load.
 
 ## Open items (ongoing, in suggested order)
-1. **Back off longer on HTTP 429** in `ask_one_model`. Use the `Retry-After` header or exponential
-   backoff, plus an offline test with a fake 429.
-2. **Per-tier timeout** in `send`/`delegate`. The `heavy` backup needs about 360 s.
-3. **Make `medium` the default** where callers don't pick a tier.
-4. **Real-job pilot:** run one real, public, script-checkable job from this repo on `medium`, compare it
-   with Claude's own result, and record the outcome in `docs/NIM-DELEGATION.md` §5.
+Items 1-4 were done on 2026-11-29 (`docs/NIM-DELEGATION.md` §5 and §8 record how):
+1. ~~Back off longer on HTTP 429.~~ Done: `wait_before_retry` uses `Retry-After`, else 10/20/40 s, never over 60 s.
+2. ~~Per-tier timeout.~~ Done: `TIMEOUTS` light 60 s, medium 120 s, heavy 360 s.
+3. ~~Make `medium` the default.~~ Done: `delegate(None, ...)` and `nim_delegate.py prompt.txt` use medium.
+4. ~~Real-job pilot.~~ Done: two annual-report page jobs from soic-ladder (120 calls); page tags 60/60 valid,
+   unit captions 51/60 passed a verbatim check. Lesson: a substring check lets a partial copy through.
 5. **Re-run the benchmark** when NVIDIA's model list changes (30 models on 2026-11-28), then update both
    tables in the doc and in `CLAUDE.md`.
 6. `/graphify .` (the graph is stale after these commits).
